@@ -305,34 +305,34 @@ inline bool Collection<T, D>::pop_back(T& out)
 template <typename T, DuplicatePolicy D>
 inline bool Collection<T, D>::pop_front()
 {
-    if (!isEmpty())
+    if (isEmpty())
     {
-        items.erase(items.begin());
-        if (getSize() <= 1)
-        {
-            isSorted = true;
-        }
-        return true;
+        return false;
     }
-    
-    return false;
+
+    items.erase(items.begin());
+    if (getSize() <= 1)
+    {
+        isSorted = true;
+    }
+    return true;
 }
 
 // Removes the last value out of the collection.
 template <typename T, DuplicatePolicy D>
 inline bool Collection<T, D>::pop_back()
 {
-    if (!isEmpty())
+    if (isEmpty())
     {
-        items.pop_back();
-        if (getSize() <= 1)
-        {
-            isSorted = true;
-        }
-        return true;
+        return false;
     }
-    
-    return false;
+
+    items.pop_back();
+    if (getSize() <= 1)
+    {
+        isSorted = true;
+    }
+    return true;
 }
 
 // Removes the minimum value in the collection (string containing the first letter lexicographically gets deleted)
@@ -404,22 +404,22 @@ inline bool Collection<T, D>::replace(const T& newVal, const T& oldVal, Occurren
     std::size_t newIndex = search(newVal);
     std::size_t oldIndex = search(oldVal);
 
-    if (newIndex == getSize() && oldIndex != getSize())
+    if (newIndex != getSize() || oldIndex == getSize())
     {
-        if (sorted())
-        {
-            // The new value must fit between its neighbors to preserve ascending order.
-            bool orderedBefore = oldIndex == 0 || items[oldIndex - 1] < newVal;
-            bool orderedAfter = oldIndex + 1 == getSize() || newVal < items[oldIndex + 1];
-
-            isSorted = orderedBefore && orderedAfter;
-        }
-
-        items[oldIndex] = newVal;
-        return true;
+        return false;
     }
 
-    return false;
+    if (sorted())
+    {
+        // The new value must fit between its neighbors to preserve ascending order.
+        bool orderedBefore = oldIndex == 0 || items[oldIndex - 1] < newVal;
+        bool orderedAfter = oldIndex + 1 == getSize() || newVal < items[oldIndex + 1];
+
+        isSorted = orderedBefore && orderedAfter;
+    }
+
+    items[oldIndex] = newVal;
+    return true;
 }
 
 // Replaces the value at index, provided the index is valid and item is not already present.
@@ -427,22 +427,22 @@ inline bool Collection<T, D>::replace(const T& newVal, const T& oldVal, Occurren
 template <typename T, DuplicatePolicy D>
 inline bool Collection<T, D>::replaceAt(const T& item, std::size_t index)
 {
-    if (index < getSize() && !contains(item))
+    if (index >= getSize() || contains(item))
     {
-        if (sorted())
-        {
-            // The new value must fit between its neighbors to preserve ascending order.
-            bool orderedBefore = index == 0 || items[index - 1] < item;
-            bool orderedAfter = index + 1 == getSize() || item < items[index + 1];
-
-            isSorted = orderedBefore && orderedAfter;
-        }
-
-        items[index] = item;
-        return true;
+        return false;
     }
 
-    return false;
+    if (sorted())
+    {
+        // The new value must fit between its neighbors to preserve ascending order.
+        bool orderedBefore = index == 0 || items[index - 1] < item;
+        bool orderedAfter = index + 1 == getSize() || item < items[index + 1];
+
+        isSorted = orderedBefore && orderedAfter;
+    }
+
+    items[index] = item;
+    return true;
 }
 
 // -----------------------------------------------------------
@@ -456,18 +456,18 @@ inline bool Collection<T, D>::swap(const T& newVal, const T& oldVal, OccurrenceM
     std::size_t newIndex = search(newVal);
     std::size_t oldIndex = search(oldVal);
 
-    if (newIndex != getSize() && oldIndex != getSize())
+    if (newIndex == getSize() || oldIndex == getSize())
     {
-        if (newIndex != oldIndex)
-        {
-            std::swap(items[newIndex], items[oldIndex]);
-            isSorted = false;
-        }
-
-        return true;
+        return false;
     }
 
-    return false;
+    if (newIndex != oldIndex)
+    {
+        std::swap(items[newIndex], items[oldIndex]);
+        isSorted = false;
+    }
+
+    return true;
 }
 
 // Exchanges the position of item with the value at index, after validating both positions.
@@ -476,18 +476,18 @@ inline bool Collection<T, D>::swapAt(const T& item, std::size_t index)
 {
     std::size_t found = search(item);
 
-    if (found != getSize() && index < getSize())
+    if (found == getSize() || index >= getSize())
     {
-        if (found != index)
-        {
-            std::swap(items[found], items[index]);
-            isSorted = false;
-        }
-
-        return true;
+        return false;
+    }
+    
+    if (found != index)
+    {
+        std::swap(items[found], items[index]);
+        isSorted = false;
     }
 
-    return false;
+    return true;
 }
 
 // -----------------------------------------------------------
