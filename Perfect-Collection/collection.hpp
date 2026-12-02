@@ -401,10 +401,12 @@ inline bool Collection<T, D>::clear()
 template <typename T, DuplicatePolicy D>
 inline bool Collection<T, D>::replace(const T& newVal, const T& oldVal, OccurrenceMode mode)
 {
-    std::size_t newIndex = search(newVal);
-    std::size_t oldIndex = search(oldVal);
+    // ADD OCCURRENCE MODE!!!
 
-    if (newIndex != getSize() || oldIndex == getSize())
+    std::size_t oldIndex = search(oldVal);
+    std::size_t newIndex = search(newVal);
+
+    if (oldIndex == getSize() || newIndex != getSize())
     {
         return false;
     }
@@ -453,6 +455,8 @@ inline bool Collection<T, D>::replaceAt(const T& item, std::size_t index)
 template <typename T, DuplicatePolicy D>
 inline bool Collection<T, D>::swap(const T& newVal, const T& oldVal, OccurrenceMode mode)
 {
+    // ADD OCCURRENCE MODE!!!
+
     std::size_t newIndex = search(newVal);
     std::size_t oldIndex = search(oldVal);
 
