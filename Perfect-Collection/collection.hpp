@@ -28,7 +28,6 @@ class Collection
     // Private variables
     std::vector<T> items;
     bool isSorted = true;
-    T min, max;
 
     // Searching
     std::size_t linearSearch(const T& item) const;
@@ -66,7 +65,7 @@ class Collection
     bool replaceAt(const T& item, std::size_t index);
 
     // Swapping
-    bool swap(const T& newVal, const T& oldVal, OccurrenceMode mode = OccurrenceMode::First);
+    bool swap(const T& newVal, const T& oldVal);
     bool swapAt(const T& item, std::size_t index);
 
     // Searching
@@ -403,25 +402,65 @@ inline bool Collection<T, D>::replace(const T& newVal, const T& oldVal, Occurren
 {
     // ADD OCCURRENCE MODE!!!
 
-    std::size_t oldIndex = search(oldVal);
-    std::size_t newIndex = search(newVal);
-
-    if (oldIndex == getSize() || newIndex != getSize())
+    if constexpr (D == DuplicatePolicy::Unique)
     {
-        return false;
-    }
+        std::size_t oldIndex = search(oldVal);
+        std::size_t newIndex = search(newVal);
 
-    if (sorted())
+        if (oldIndex == getSize() || newIndex != getSize())
+        {
+            return false;
+        }
+
+        if (sorted())
+        {
+            // The new value must fit between its neighbors to preserve ascending order.
+            bool orderedBefore = oldIndex == 0 || items[oldIndex - 1] < newVal;
+            bool orderedAfter = oldIndex + 1 == getSize() || newVal < items[oldIndex + 1];
+
+            isSorted = orderedBefore && orderedAfter;
+        }
+
+        items[oldIndex] = newVal;
+        return true;
+    }
+    else
     {
-        // The new value must fit between its neighbors to preserve ascending order.
-        bool orderedBefore = oldIndex == 0 || items[oldIndex - 1] < newVal;
-        bool orderedAfter = oldIndex + 1 == getSize() || newVal < items[oldIndex + 1];
+        std::size_t oldIndex = search(oldVal);
+        std::size_t newIndex = search(newVal);
 
-        isSorted = orderedBefore && orderedAfter;
+        if (oldIndex == getSize() || newIndex != getSize())
+        {
+            return false;
+        }
+
+        if (sorted())
+        {
+            // The new value must fit between its neighbors to preserve ascending order.
+            bool orderedBefore = oldIndex == 0 || items[oldIndex - 1] < newVal;
+            bool orderedAfter = oldIndex + 1 == getSize() || newVal < items[oldIndex + 1];
+
+            isSorted = orderedBefore && orderedAfter;
+        }
+
+        // FIX FOR DUPLICATE POLICY
+
+        /*
+        items[oldIndex] = newVal;
+
+        T temp = item;
+        auto elementIter = std::remove(items.begin(), items.end(), temp);
+        bool removed = elementIter != items.end();
+        items.erase(elementIter, items.end());
+
+        if (getSize() <= 1)
+        {
+            isSorted = true;
+        }
+
+        return removed;
+        */
     }
-
-    items[oldIndex] = newVal;
-    return true;
 }
 
 // Replaces the value at index, provided the index is valid and item is not already present.
@@ -449,14 +488,16 @@ inline bool Collection<T, D>::replaceAt(const T& item, std::size_t index)
 
 // -----------------------------------------------------------
 
+#pragma endregion
+
+#pragma region Swapping
+
 // ----------------------Swapping-----------------------------
 
 // Exchanges the positions of two existing values. A real exchange may disrupt sorted order.
 template <typename T, DuplicatePolicy D>
-inline bool Collection<T, D>::swap(const T& newVal, const T& oldVal, OccurrenceMode mode)
+inline bool Collection<T, D>::swap(const T& newVal, const T& oldVal)
 {
-    // ADD OCCURRENCE MODE!!!
-
     std::size_t newIndex = search(newVal);
     std::size_t oldIndex = search(oldVal);
 
@@ -468,30 +509,37 @@ inline bool Collection<T, D>::swap(const T& newVal, const T& oldVal, OccurrenceM
     if (newIndex != oldIndex)
     {
         std::swap(items[newIndex], items[oldIndex]);
-        isSorted = false;
+        isSorted = std::is_sorted(items.begin(), items.end());
+        return true;
     }
 
-    return true;
+    return false;
 }
 
 // Exchanges the position of item with the value at index, after validating both positions.
 template <typename T, DuplicatePolicy D>
 inline bool Collection<T, D>::swapAt(const T& item, std::size_t index)
 {
+    if (index >= getSize())
+    {
+        return false;
+    }
+
     std::size_t found = search(item);
 
-    if (found == getSize() || index >= getSize())
+    if (found == getSize())
     {
         return false;
     }
     
-    if (found != index)
+    if (found != index && !(items[found] == items[index]))
     {
         std::swap(items[found], items[index]);
-        isSorted = false;
+        isSorted = std::is_sorted(items.begin(), items.end());
+        return true;
     }
 
-    return true;
+    return false;
 }
 
 // -----------------------------------------------------------
@@ -527,8 +575,8 @@ inline const T& Collection<T, D>::at(std::size_t index) const
 template <typename T, DuplicatePolicy D>
 inline std::size_t Collection<T, D>::search(const T& item) const
 {
-    bool searched = isSorted ? binarySearch(item) : linearSearch(item);
-    return searched;
+    std::size_t index = isSorted ? binarySearch(item) : linearSearch(item);
+    return index;
 }
 
 #pragma region Search Algorithms
