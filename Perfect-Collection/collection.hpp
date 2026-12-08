@@ -61,7 +61,7 @@ class Collection
     bool clear();
 
     // Replacement
-    bool replace(const T& newVal, const T& oldVal, OccurrenceMode mode = OccurrenceMode::First);
+    bool replace(const T& oldVal, const T& newVal, OccurrenceMode mode = OccurrenceMode::First);
     bool replaceAt(const T& item, std::size_t index);
 
     // Swapping
@@ -395,19 +395,29 @@ inline bool Collection<T, D>::clear()
 
 // ----------------------Replacement--------------------------
 
-// Replaces oldVal with newVal, provided oldVal exists and newVal is not already present.
-// Neighbor comparisons determine whether a previously sorted collection remains sorted.
+// Replaces the first occurrence of oldVal with newVal.
+// Under DuplicatePolicy::Unique, the replacement is rejected if newVal already exists.
+// Under DuplicatePolicy::Allow, existing values are permitted.
+// Returns false if oldVal is absent, the replacement makes no change,
+// or the replacement violates the unique-value policy.
+// Updates the sorted-state flag when the collection was previously sorted.
 template <typename T, DuplicatePolicy D>
-inline bool Collection<T, D>::replace(const T& newVal, const T& oldVal, OccurrenceMode mode)
+inline bool Collection<T, D>::replace(const T& oldVal, const T& newVal, OccurrenceMode mode)
 {
     // ADD OCCURRENCE MODE!!!
 
     if constexpr (D == DuplicatePolicy::Unique)
     {
         std::size_t oldIndex = search(oldVal);
+
+        if (oldIndex == getSize())
+        {
+            return false;
+        }
+
         std::size_t newIndex = search(newVal);
 
-        if (oldIndex == getSize() || newIndex != getSize())
+        if (newIndex != getSize())
         {
             return false;
         }
@@ -427,9 +437,8 @@ inline bool Collection<T, D>::replace(const T& newVal, const T& oldVal, Occurren
     else
     {
         std::size_t oldIndex = search(oldVal);
-        std::size_t newIndex = search(newVal);
 
-        if (oldIndex == getSize() || newIndex != getSize())
+        if (oldIndex == getSize() || oldVal == newVal)
         {
             return false;
         }
@@ -437,29 +446,14 @@ inline bool Collection<T, D>::replace(const T& newVal, const T& oldVal, Occurren
         if (sorted())
         {
             // The new value must fit between its neighbors to preserve ascending order.
-            bool orderedBefore = oldIndex == 0 || items[oldIndex - 1] < newVal;
-            bool orderedAfter = oldIndex + 1 == getSize() || newVal < items[oldIndex + 1];
+            bool orderedBefore = oldIndex == 0 || !(newVal < items[oldIndex - 1]);
+            bool orderedAfter = oldIndex + 1 == getSize() || !(items[oldIndex + 1] < newVal );
 
             isSorted = orderedBefore && orderedAfter;
         }
 
-        // FIX FOR DUPLICATE POLICY
-
-        /*
         items[oldIndex] = newVal;
-
-        T temp = item;
-        auto elementIter = std::remove(items.begin(), items.end(), temp);
-        bool removed = elementIter != items.end();
-        items.erase(elementIter, items.end());
-
-        if (getSize() <= 1)
-        {
-            isSorted = true;
-        }
-
-        return removed;
-        */
+        return true;
     }
 }
 
