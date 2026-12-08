@@ -395,7 +395,7 @@ inline bool Collection<T, D>::clear()
 
 // ----------------------Replacement--------------------------
 
-// Replaces the first occurrence of oldVal with newVal.
+// Replaces the first or all occurrences of oldVal with newVal, depending on OccurrenceMode.
 // Under DuplicatePolicy::Unique, the replacement is rejected if newVal already exists.
 // Under DuplicatePolicy::Allow, existing values are permitted.
 // Returns false if oldVal is absent, the replacement makes no change,
@@ -404,8 +404,6 @@ inline bool Collection<T, D>::clear()
 template <typename T, DuplicatePolicy D>
 inline bool Collection<T, D>::replace(const T& oldVal, const T& newVal, OccurrenceMode mode)
 {
-    // ADD OCCURRENCE MODE!!!
-
     if constexpr (D == DuplicatePolicy::Unique)
     {
         std::size_t oldIndex = search(oldVal);
@@ -436,24 +434,42 @@ inline bool Collection<T, D>::replace(const T& oldVal, const T& newVal, Occurren
     }
     else
     {
-        std::size_t oldIndex = search(oldVal);
-
-        if (oldIndex == getSize() || oldVal == newVal)
+        if (mode == OccurrenceMode::First)
         {
-            return false;
+            std::size_t oldIndex = search(oldVal);
+    
+            if (oldIndex == getSize() || oldVal == newVal)
+            {
+                return false;
+            }
+    
+            if (sorted())
+            {
+                // The new value must fit between its neighbors to preserve ascending order.
+                bool orderedBefore = oldIndex == 0 || !(newVal < items[oldIndex - 1]);
+                bool orderedAfter = oldIndex + 1 == getSize() || !(items[oldIndex + 1] < newVal );
+    
+                isSorted = orderedBefore && orderedAfter;
+            }
+    
+            items[oldIndex] = newVal;
+            return true;
         }
-
-        if (sorted())
+        else
         {
-            // The new value must fit between its neighbors to preserve ascending order.
-            bool orderedBefore = oldIndex == 0 || !(newVal < items[oldIndex - 1]);
-            bool orderedAfter = oldIndex + 1 == getSize() || !(items[oldIndex + 1] < newVal );
+            // occurrence = all
 
-            isSorted = orderedBefore && orderedAfter;
+            if (!contains(oldVal) || oldVal == newVal)
+            {
+                return false;
+            }
+
+            T tempOld = oldVal;
+            T tempNew = newVal;
+            std::replace(items.begin(), items.end(), tempOld, tempNew);
+            isSorted = std::is_sorted(items.begin(), items.end());
+            return true;
         }
-
-        items[oldIndex] = newVal;
-        return true;
     }
 }
 
