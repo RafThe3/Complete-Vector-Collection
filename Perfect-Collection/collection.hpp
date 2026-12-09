@@ -473,27 +473,52 @@ inline bool Collection<T, D>::replace(const T& oldVal, const T& newVal, Occurren
     }
 }
 
-// Replaces the value at index, provided the index is valid and item is not already present.
-// Neighbor comparisons preserve the sorted-state flag when the replacement fits in order.
+// Replaces the value at the specified index.
+// Under DuplicatePolicy::Unique, rejects values already present elsewhere.
+// Under DuplicatePolicy::Allow, existing values are permitted.
+// Returns false if the index is invalid or the replacement makes no change.
+// Updates the sorted-state flag when the collection was previously sorted.
 template <typename T, DuplicatePolicy D>
 inline bool Collection<T, D>::replaceAt(const T& item, std::size_t index)
 {
-    if (index >= getSize() || contains(item))
+    if (index >= getSize() || item == items[index])
     {
         return false;
     }
 
-    if (sorted())
+    if constexpr (D == DuplicatePolicy::Unique)
     {
-        // The new value must fit between its neighbors to preserve ascending order.
-        bool orderedBefore = index == 0 || items[index - 1] < item;
-        bool orderedAfter = index + 1 == getSize() || item < items[index + 1];
-
-        isSorted = orderedBefore && orderedAfter;
+        if (contains(item))
+        {
+            return false;
+        }
+    
+        if (sorted())
+        {
+            // The new value must fit between its neighbors to preserve ascending order.
+            bool orderedBefore = index == 0 || items[index - 1] < item;
+            bool orderedAfter = index + 1 == getSize() || item < items[index + 1];
+    
+            isSorted = orderedBefore && orderedAfter;
+        }
+    
+        items[index] = item;
+        return true;
     }
+    else
+    {
+        if (sorted())
+        {
+            // The new value must fit between its neighbors to preserve ascending order.
+            bool orderedBefore = index == 0 || !(item < items[index - 1]);
+            bool orderedAfter = index + 1 == getSize() || !(items[index + 1] < item);
+    
+            isSorted = orderedBefore && orderedAfter;
+        }
 
-    items[index] = item;
-    return true;
+        items[index] = item;
+        return true;
+    }
 }
 
 // -----------------------------------------------------------
