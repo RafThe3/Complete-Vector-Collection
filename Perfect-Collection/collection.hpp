@@ -35,7 +35,6 @@ class Collection
 
     // Sorting
     void insertionSort(std::vector<T> &v);
-    void quickSort(std::vector<T> &v, std::size_t low, std::size_t high);
     void mergeSort(std::vector<T> &v);
 
     public:
@@ -756,49 +755,6 @@ inline void Collection<T, D>::insertionSort(std::vector<T> &v)
         }
         v[j] = temp;
     }
-}
-
-// Applies quicksort to the inclusive range [low, high], using the last value as pivot.
-template <typename T, DuplicatePolicy D>
-inline void Collection<T, D>::quickSort(std::vector<T> &v, std::size_t low, std::size_t high)
-{
-    // Base case: if there is one or zero elements,
-    // the portion of the array is already sorted.
-    if (low >= high)
-    {
-        return;
-    }
-
-    // Choose the last element as the pivot.
-    T pivot = v[high];
-
-    // i keeps track of the position where the next
-    // element smaller than the pivot should be placed.
-    std::size_t i = low;
-
-    // Check each element before the pivot.
-    for (std::size_t j = low; j < high; j++)
-    {
-        // If the current element is smaller than the pivot,
-        // move it into the section containing smaller elements.
-        if (v[j] < pivot)
-        {
-            std::swap(v[i], v[j]);
-            i++;
-        }
-    }
-
-    // Place the pivot between the smaller and larger elements.
-    std::swap(v[i], v[high]);
-
-    if (i > low)
-    {
-         // Recursively sort the elements to the left of the pivot.
-        quickSort(v, low, i - 1);
-    }
-
-    // Recursively sort the elements to the right of the pivot.
-    quickSort(v, i + 1, high);
 }
 
 // Recursively divides the vector, sorts each half, and merges the halves in order.
