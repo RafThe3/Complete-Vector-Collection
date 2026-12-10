@@ -948,6 +948,7 @@ inline bool Collection<T, D>::load(const std::string& filename)
             }
         }
 
+        // Either load duplicates or reject them
         if constexpr (D == DuplicatePolicy::Unique)
         {
             if (std::find(loaded.begin(), loaded.end(), item) == loaded.end())
@@ -959,7 +960,6 @@ inline bool Collection<T, D>::load(const std::string& filename)
         {
             loaded.push_back(item);
         }
-
     }
 
     file.close();
