@@ -932,7 +932,7 @@ inline bool Collection<T, D>::save(const std::string& filename) const
 }
 
 // Reads into a temporary vector so current contents are not replaced until reading succeeds.
-// Duplicate values are ignored, and sorted state is recalculated after loading.
+// Loads values according to the duplicate policy and recalculates sorted state.
 template <typename T, DuplicatePolicy D>
 inline bool Collection<T, D>::load(const std::string& filename)
 {
@@ -992,10 +992,18 @@ inline bool Collection<T, D>::load(const std::string& filename)
             }
         }
 
-        if (std::find(loaded.begin(), loaded.end(), item) == loaded.end())
+        if constexpr (D == DuplicatePolicy::Unique)
+        {
+            if (std::find(loaded.begin(), loaded.end(), item) == loaded.end())
+            {
+                loaded.push_back(item);
+            }
+        }
+        else
         {
             loaded.push_back(item);
         }
+
     }
 
     file.close();
